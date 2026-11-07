@@ -1,0 +1,20 @@
+{
+  "name": "novadesk",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "db:up": "podman compose up -d",
+    "db:down": "podman compose down",
+    "dev:api": "npm run dev -w @novadesk/api",
+    "dev:web": "npm run dev -w @novadesk/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present && prettier --check .",
+    "format": "prettier --write .",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.10"
+  }
+}

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.next/
+coverage/
+playwright-report/
+test-results/
+
+# ความลับ: Commit เฉพาะ .env.example
+.env
+.env.local
+
+# การตั้งค่าส่วนตัวของ Agent
+.claude/settings.local.json
+CLAUDE.local.md
+
+.DS_Store
+Thumbs.db
