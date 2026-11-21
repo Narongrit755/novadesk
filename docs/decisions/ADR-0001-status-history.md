@@ -20,15 +20,15 @@ Product Owner กำหนดว่า **ทุกการเปลี่ยน
 
 ### (A) ตาราง `request_events` แยก
 
-แอปเปลี่ยนสถานะใน `requests` และ insert แถวลง `request_events` ภายใน transaction เดียวกัน
+แอปเปลี่ยนสถานะใน `service_requests` และ insert แถวลง `request_events` ภายใน transaction เดียวกัน
 
 ```ts
 await db.transaction(async (tx) => {
   const [updated] = await tx
-    .update(requests)
+    .update(serviceRequests)
     .set({ status: to, updatedAt: new Date() })
-    .where(and(eq(requests.id, id), eq(requests.status, from))) // กันคนอื่นแก้ไปก่อน
-    .returning({ id: requests.id })
+    .where(and(eq(serviceRequests.id, id), eq(serviceRequests.status, from))) // กันคนอื่นแก้ไปก่อน
+    .returning({ id: serviceRequests.id })
   if (!updated) throw new ConflictError() // → 409
 
   await tx.insert(requestEvents).values({ requestId: id, actorId, fromStatus: from, toStatus: to, note })
@@ -37,22 +37,22 @@ await db.transaction(async (tx) => {
 
 ### (B) คอลัมน์ JSONB ในตารางคำขอ
 
-เก็บประวัติเป็น array ใน `requests.history` (`jsonb`) แล้วต่อท้ายทุกครั้งที่เปลี่ยนสถานะ
+เก็บประวัติเป็น array ใน `service_requests.history` (`jsonb`) แล้วต่อท้ายทุกครั้งที่เปลี่ยนสถานะ
 
 ```ts
 // แบบที่เขียนตาม ORM ตามปกติ — เสี่ยง lost update (อ่าน → แก้ใน memory → เขียนทับ)
-await db.update(requests).set({ status: to, history: [...current.history, event] })
+await db.update(serviceRequests).set({ status: to, history: [...current.history, event] })
 
 // แบบที่ถูกต้อง — ต้องต่อ array ใน SQL ด้วย raw expression
 await db
-  .update(requests)
-  .set({ status: to, history: sql`${requests.history} || ${JSON.stringify([event])}::jsonb` })
-  .where(and(eq(requests.id, id), eq(requests.status, from)))
+  .update(serviceRequests)
+  .set({ status: to, history: sql`${serviceRequests.history} || ${JSON.stringify([event])}::jsonb` })
+  .where(and(eq(serviceRequests.id, id), eq(serviceRequests.status, from)))
 ```
 
 ### (C) Trigger บันทึก Audit อัตโนมัติ
 
-ใช้ trigger `AFTER UPDATE` บน `requests` ที่ insert ลงตาราง audit ทุกครั้งที่ `status` เปลี่ยน แอปต้องส่ง "ใคร" กับ "หมายเหตุ" ผ่าน `set_config(..., true)` ภายใน transaction
+ใช้ trigger `AFTER UPDATE` บน `service_requests` ที่ insert ลงตาราง audit ทุกครั้งที่ `status` เปลี่ยน แอปต้องส่ง "ใคร" กับ "หมายเหตุ" ผ่าน `set_config(..., true)` ภายใน transaction
 
 ```sql
 CREATE FUNCTION log_request_status() RETURNS trigger AS $$
@@ -72,9 +72,9 @@ END $$ LANGUAGE plpgsql;
 
 | เกณฑ์ | (A) ตาราง `request_events` | (B) JSONB ในตารางคำขอ | (C) Trigger Audit |
 | --- | --- | --- | --- |
-| **Query Timeline ของคำขอเดียว** | ✅ `SELECT … WHERE request_id = $1 ORDER BY created_at, id` ใช้ index `(request_id, created_at)` และ JOIN `users` เพื่อเอาชื่อผู้ทำได้ตรง ๆ | ✅ ได้มาพร้อมแถวคำขอในการอ่านครั้งเดียว แต่ชื่อผู้ทำต้อง `jsonb_array_elements` แล้ว JOIN หรือเก็บชื่อซ้ำไว้ใน JSON | ✅ เหมือน (A) เพราะผลลัพธ์ก็เป็นตารางเหมือนกัน |
+| **Query Timeline ของคำขอเดียว** | ✅ `SELECT … WHERE request_id = $1 ORDER BY created_at, id` ใช้ index `(request_id, created_at)` และ JOIN `staff` เพื่อเอาชื่อผู้ทำได้ตรง ๆ | ✅ ได้มาพร้อมแถวคำขอในการอ่านครั้งเดียว แต่ชื่อผู้ทำต้อง `jsonb_array_elements` แล้ว JOIN หรือเก็บชื่อซ้ำไว้ใน JSON | ✅ เหมือน (A) เพราะผลลัพธ์ก็เป็นตารางเหมือนกัน |
 | **Query ข้ามคำขอ** (เช่น "agent X เปลี่ยนอะไรไปบ้าง") | ✅ SQL ธรรมดา ใส่ index เพิ่มได้ | ❌ ต้อง unnest ทุกแถว ทำ index ยาก (ต้องใช้ GIN) | ✅ เหมือน (A) |
-| **ความถูกต้องของข้อมูล** | ✅ มี FK ไปที่ `requests` และ `users`, ใช้ enum ของ status ได้ และ `NOT NULL` ได้ตรงตามจริง | ⚠️ DB ไม่ตรวจรูปแบบของ JSON และไม่มี FK ของ `actorId` ส่วน `.$type<>()` ของ Drizzle ตรวจได้แค่ตอน compile | ✅ ตรวจที่ระดับตารางได้เหมือน (A) แต่ `actor_id` จะเป็น `NULL` ถ้าแอปลืม `set_config` |
+| **ความถูกต้องของข้อมูล** | ✅ มี FK ไปที่ `service_requests` และ `staff`, ใช้ enum ของ status ได้ และ `NOT NULL` ได้ตรงตามจริง | ⚠️ DB ไม่ตรวจรูปแบบของ JSON และไม่มี FK ของ `actorId` ส่วน `.$type<>()` ของ Drizzle ตรวจได้แค่ตอน compile | ✅ ตรวจที่ระดับตารางได้เหมือน (A) แต่ `actor_id` จะเป็น `NULL` ถ้าแอปลืม `set_config` |
 | **ผู้ใช้พร้อมกัน: ประวัติไม่หาย/ไม่ซ้ำ** | ✅ ถูกต้องเมื่อใช้ `UPDATE … WHERE status = <เดิม>` กับ insert ใน transaction เดียว คนที่สองจะได้ 0 แถว แล้วตอบ `409` และ insert อย่างเดียวจึงไม่มีการแย่ง lock ที่ตาราง events | ⚠️ ถูกต้องก็ต่อเมื่อต่อ array ด้วย `||` ใน SQL ถ้าเขียนแบบอ่าน-แก้-เขียนตามที่ ORM ชวนให้เขียน ประวัติจะหายแบบเงียบ ๆ | ✅ บันทึกครบทุกการ UPDATE และใช้ `OLD.status` ที่ถูกต้องเสมอ แต่ยังต้องมี `WHERE status = <เดิม>` เพื่อบังคับกฎห้ามข้ามขั้น (trigger ไม่ได้ทำส่วนนี้ให้) |
 | **กันลืมบันทึก** (มีคนแก้ status ด้วยเส้นทางอื่น) | ⚠️ ขึ้นกับวินัยของทีม ต้องให้ทุกการเปลี่ยนสถานะผ่านฟังก์ชันเดียว | ⚠️ เหมือน (A) | ✅ จุดแข็งที่สุด: แม้แก้ด้วย SQL ตรง ๆ ก็ยังถูกบันทึก |
 | **ความง่ายในการทดสอบ** | ✅ logic อยู่ใน TypeScript ทั้งหมด unit test ใช้ fake repository ได้ และ integration test (รวมเทสต์ยิงพร้อมกัน) เขียนตรง ๆ | ⚠️ unit test ง่าย แต่ต้องมี integration test เฉพาะเพื่อจับ lost update และต้อง validate JSON ตอนอ่าน (เช่นด้วย Zod) | ❌ logic อยู่ใน PL/pgSQL ทดสอบได้กับ Postgres จริงเท่านั้น unit test กับ fake repo จะไม่เห็นประวัติเลย และ debug ยากกว่า |
@@ -97,7 +97,7 @@ END $$ LANGUAGE plpgsql;
 
 ### กติกาที่ต้องทำตาม
 
-- ต้องเปลี่ยนสถานะผ่านฟังก์ชันเดียวใน repository/service (เช่น `changeStatus`) ห้ามมีโค้ดส่วนอื่น `UPDATE requests SET status` ตรง ๆ
+- ต้องเปลี่ยนสถานะผ่านฟังก์ชันเดียวใน repository/service (เช่น `changeStatus`) ห้ามมีโค้ดส่วนอื่น `UPDATE service_requests SET status` ตรง ๆ
 - `request_events` เป็นแบบ **append-only** แอปห้าม update หรือ delete
 - ตาราง `request_events` มีคอลัมน์: `id` (identity), `request_id` FK, `actor_id` FK, `from_status` (nullable เผื่อต้องบันทึกเหตุการณ์สร้างคำขอ ซึ่งยังเป็น Open Question ข้อ 14), `to_status`, `note` (nullable ส่วนกรณีที่บังคับใส่ให้ตรวจที่ service ตาม Open Question ข้อ 3), `created_at` และมี index ที่ `(request_id, created_at)`
 - เรียง Timeline ด้วย `created_at` ตามด้วย `id` เพราะ `now()` ของ Postgres คืนเวลาเริ่ม transaction และอาจซ้ำกันได้
@@ -109,7 +109,7 @@ END $$ LANGUAGE plpgsql;
 
 - Timeline, การตรวจสอบย้อนหลัง และรายงานในอนาคต (ซึ่งตอนนี้อยู่นอกขอบเขต) ใช้ตารางเดียวกันได้เลย
 - ทีมทั้งหมดอ่านและแก้ logic ได้ เพราะอยู่ใน TypeScript ที่เดียว
-- ไม่มีการแย่ง lock เพิ่ม เพราะ events เป็น insert อย่างเดียว ส่วน lock จะเกิดเฉพาะที่แถวของ `requests` ซึ่งต้องเกิดอยู่แล้ว
+- ไม่มีการแย่ง lock เพิ่ม เพราะ events เป็น insert อย่างเดียว ส่วน lock จะเกิดเฉพาะที่แถวของ `service_requests` ซึ่งต้องเกิดอยู่แล้ว
 
 **ข้อเสียและวิธีรับมือ**
 
