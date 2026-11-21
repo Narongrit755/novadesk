@@ -143,7 +143,7 @@ components:
 | `assigned`    | violet  | `#EDE9FE` | `#5B21B6` | มอบหมายแล้ว     |
 | `in_progress` | amber   | `#FEF3C7` | `#92400E` | กำลังดำเนินการ  |
 | `resolved`    | emerald | `#D1FAE5` | `#065F46` | แก้ไขแล้ว       |
-| `closed`      | slate   | `#E2E8F0` | `#334155` | ปิดแล้ว         |
+| `closed`      | slate   | `#E2E8F0` | `#334155` | ปิดงาน          |
 
 ## Typography
 

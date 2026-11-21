@@ -10,7 +10,7 @@ export const statusLabels: Record<RequestStatus, string> = {
   assigned: 'มอบหมายแล้ว',
   in_progress: 'กำลังดำเนินการ',
   resolved: 'แก้ไขแล้ว',
-  closed: 'ปิดแล้ว',
+  closed: 'ปิดงาน',
 }
 
 export const priorityLabels: Record<RequestPriority, string> = {
@@ -25,6 +25,13 @@ export const categoryLabels: Record<RequestCategory, string> = {
   facility: 'อาคารสถานที่',
   hr: 'ทรัพยากรบุคคล',
   other: 'อื่น ๆ',
+}
+
+export type Role = components['schemas']['StaffRole']
+
+export const roleLabels: Record<Role, string> = {
+  requester: 'ผู้แจ้ง',
+  agent: 'เจ้าหน้าที่',
 }
 
 // Ordered as in the state machine, for filters and selects.

@@ -11,7 +11,8 @@ import {
   statusLabels,
   type RequestStatus,
 } from '@/lib/labels'
-import { mockRequests } from '@/lib/mock-data'
+import { apiFetch } from '@/lib/api'
+import type { components } from '@/lib/api-types'
 
 type RequestsPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
@@ -46,7 +47,10 @@ export default function RequestsPage({ searchParams }: RequestsPageProps) {
 async function FilteredRequestList({ searchParams }: RequestsPageProps) {
   const { status } = await searchParams
   const activeStatus: RequestStatus | undefined = isRequestStatus(status) ? status : undefined
-  const requests = activeStatus ? mockRequests.filter((r) => r.status === activeStatus) : mockRequests
+  const query = new URLSearchParams({ pageSize: '100', ...(activeStatus ? { status: activeStatus } : {}) })
+  const { data: requests, meta } = await apiFetch<components['schemas']['ServiceRequestList']>(
+    `/api/v1/requests?${query}`,
+  )
 
   const filters: { label: string; href: string; status?: RequestStatus }[] = [
     { label: 'ทั้งหมด', href: '/requests' },
@@ -71,7 +75,7 @@ async function FilteredRequestList({ searchParams }: RequestsPageProps) {
         })}
       </nav>
 
-      <p className="mt-4 text-sm text-slate-500">พบ {requests.length} รายการ</p>
+      <p className="mt-4 text-sm text-slate-500">พบ {meta.total} รายการ</p>
 
       {requests.length === 0 ? (
         <div className="mt-4">

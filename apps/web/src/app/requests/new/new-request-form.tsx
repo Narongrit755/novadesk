@@ -20,12 +20,7 @@ export function NewRequestForm() {
   return (
     <form action={formAction} className="space-y-5" noValidate>
       {state.message && (
-        <div
-          role="alert"
-          className={`rounded-md border px-4 py-3 text-sm ${
-            state.ok ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-700'
-          }`}
-        >
+        <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {state.message}
         </div>
       )}

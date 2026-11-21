@@ -3,8 +3,14 @@ import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
 
 import { StatusBadge } from '@/components/status-badge'
+import { ApiError, apiFetch } from '@/lib/api'
+import type { components } from '@/lib/api-types'
 import { categoryLabels, priorityLabels, statusLabels } from '@/lib/labels'
-import { mockEvents, mockRequests, mockStaff } from '@/lib/mock-data'
+import { getSession } from '@/lib/session'
+
+import { ManageRequest } from './manage-request'
+
+type Schemas = components['schemas']
 
 type RequestPageProps = {
   params: Promise<{ id: string }>
@@ -34,16 +40,26 @@ export default function RequestPage({ params }: RequestPageProps) {
 
 async function RequestDetail({ params }: RequestPageProps) {
   const { id } = await params
-  const request = UUID.test(id) ? mockRequests.find((r) => r.id === id.toLowerCase()) : undefined
-  if (!request) {
+  if (!UUID.test(id)) {
     notFound()
   }
 
-  // Timeline order from ADR-0001: oldest first by createdAt (id only breaks exact ties).
-  const events = mockEvents
-    .filter((e) => e.requestId === request.id)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
-  const staffName = (staffId: string) => mockStaff.find((s) => s.id === staffId)?.name ?? 'ผู้ใช้ที่ไม่รู้จัก'
+  let request: Schemas['ServiceRequest']
+  try {
+    request = await apiFetch(`/api/v1/requests/${id}`)
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 404 || err.status === 400)) notFound()
+    throw err
+  }
+
+  // The API already orders events oldest first (ADR-0001).
+  const [{ data: events }, { data: staff }, session] = await Promise.all([
+    apiFetch<Schemas['RequestEventList']>(`/api/v1/requests/${id}/events`),
+    apiFetch<Schemas['StaffList']>('/api/v1/staff'),
+    getSession(),
+  ])
+  const staffName = (staffId: string) => staff.find((s) => s.id === staffId)?.name ?? 'ผู้ใช้ที่ไม่รู้จัก'
+  const agents = staff.filter((s) => s.role === 'agent').map((s) => ({ id: s.id, name: s.name }))
 
   return (
     <>
@@ -57,8 +73,12 @@ async function RequestDetail({ params }: RequestPageProps) {
 
       <p className="mt-2 text-sm text-slate-500">
         {categoryLabels[request.category]} · ความสำคัญ: {priorityLabels[request.priority]} · ผู้แจ้ง:{' '}
-        {request.requesterName}
+        {request.requesterName} · ผู้รับผิดชอบ: {request.assigneeId ? staffName(request.assigneeId) : 'ยังไม่มอบหมาย'}
       </p>
+
+      {session.role === 'agent' && (
+        <ManageRequest requestId={request.id} status={request.status} assigneeId={request.assigneeId} agents={agents} />
+      )}
 
       <section className="mt-6 rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="text-sm font-medium text-slate-500">รายละเอียด</h2>
