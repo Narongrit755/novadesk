@@ -7,3 +7,4 @@ test-results
 apps/api/drizzle
 package-lock.json
 *.md
+.claude

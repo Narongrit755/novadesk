@@ -10,7 +10,8 @@ const env = Object.fromEntries(Object.entries(fileEnv).filter(([key]) => process
 
 export default defineConfig({
   test: {
-    include: ['src/**/*.test.ts'],
+    // New tests go in test/ (see apps/api/AGENTS.md); src/**/*.test.ts is kept for the existing tests.
+    include: ['test/**/*.test.ts', 'src/**/*.test.ts'],
     env,
   },
 })

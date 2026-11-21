@@ -1,0 +1,7 @@
+# Prettier expects LF. Force LF on every machine, including Windows with core.autocrlf=true.
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.ico binary
+*.ttf binary
