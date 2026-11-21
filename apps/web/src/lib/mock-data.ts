@@ -4,6 +4,7 @@ import type { components } from '@/lib/api-types'
 
 type Staff = components['schemas']['Staff']
 type ServiceRequest = components['schemas']['ServiceRequest']
+type RequestEvent = components['schemas']['RequestEvent']
 
 // Temporary data until the pages call the real API (Lab 7.3). All people and contents are fictional.
 export const mockStaff: Staff[] = [
@@ -19,6 +20,7 @@ export const mockRequests: ServiceRequest[] = [
     category: 'it',
     priority: 'high',
     status: 'new',
+    requesterName: 'สมชาย ใจดี',
     requesterId: 1,
     assigneeId: null,
     createdAt: '2026-11-20T09:15:00+07:00',
@@ -31,6 +33,7 @@ export const mockRequests: ServiceRequest[] = [
     category: 'facility',
     priority: 'medium',
     status: 'in_progress',
+    requesterName: 'สมชาย ใจดี',
     requesterId: 1,
     assigneeId: 2,
     createdAt: '2026-11-19T13:40:00+07:00',
@@ -43,9 +46,88 @@ export const mockRequests: ServiceRequest[] = [
     category: 'hr',
     priority: 'low',
     status: 'resolved',
+    requesterName: 'สมชาย ใจดี',
     requesterId: 1,
     assigneeId: 2,
     createdAt: '2026-11-18T08:30:00+07:00',
     updatedAt: '2026-11-19T16:20:00+07:00',
+  },
+]
+
+// Status history per request (ADR-0001: one row per change, fromStatus is null for creation).
+export const mockEvents: RequestEvent[] = [
+  {
+    id: 1,
+    requestId: 1,
+    actorId: 1,
+    fromStatus: null,
+    toStatus: 'new',
+    note: null,
+    createdAt: '2026-11-20T09:15:00+07:00',
+  },
+
+  {
+    id: 2,
+    requestId: 2,
+    actorId: 1,
+    fromStatus: null,
+    toStatus: 'new',
+    note: null,
+    createdAt: '2026-11-19T13:40:00+07:00',
+  },
+  {
+    id: 3,
+    requestId: 2,
+    actorId: 2,
+    fromStatus: 'new',
+    toStatus: 'assigned',
+    note: 'มอบหมายให้วิชัย',
+    createdAt: '2026-11-19T14:10:00+07:00',
+  },
+  {
+    id: 4,
+    requestId: 2,
+    actorId: 2,
+    fromStatus: 'assigned',
+    toStatus: 'in_progress',
+    note: 'นัดช่างแอร์เข้าตรวจพรุ่งนี้เช้า',
+    createdAt: '2026-11-20T10:05:00+07:00',
+  },
+
+  {
+    id: 5,
+    requestId: 3,
+    actorId: 1,
+    fromStatus: null,
+    toStatus: 'new',
+    note: null,
+    createdAt: '2026-11-18T08:30:00+07:00',
+  },
+  {
+    id: 6,
+    requestId: 3,
+    actorId: 2,
+    fromStatus: 'new',
+    toStatus: 'assigned',
+    note: null,
+    createdAt: '2026-11-18T09:00:00+07:00',
+  },
+  {
+    id: 7,
+    requestId: 3,
+    actorId: 2,
+    fromStatus: 'assigned',
+    toStatus: 'in_progress',
+    note: null,
+    createdAt: '2026-11-18T13:00:00+07:00',
+  },
+  {
+    id: 8,
+    requestId: 3,
+    actorId: 2,
+    fromStatus: 'in_progress',
+    toStatus: 'resolved',
+    note: 'ออกหนังสือรับรองแล้ว รับได้ที่ฝ่ายบุคคล',
+    createdAt: '2026-11-19T16:20:00+07:00',
   },
 ]

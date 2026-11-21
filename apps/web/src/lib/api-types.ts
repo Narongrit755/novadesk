@@ -162,7 +162,9 @@ export interface components {
       category: components['schemas']['RequestCategory']
       priority: components['schemas']['RequestPriority']
       status: components['schemas']['RequestStatus']
-      /** @description รหัสเจ้าหน้าที่ผู้แจ้ง */
+      /** @description ชื่อผู้แจ้งตามที่กรอกในฟอร์ม */
+      requesterName: string
+      /** @description รหัสผู้ใช้ (จาก Mock Auth) ที่ส่งคำขอ อาจต่างจากผู้แจ้งถ้าแจ้งแทนผู้อื่น */
       requesterId: number
       /** @description รหัสเจ้าหน้าที่ผู้รับผิดชอบ เป็น `null` จนกว่าจะมอบหมาย */
       assigneeId: number | null
@@ -172,6 +174,7 @@ export interface components {
       updatedAt: string
     }
     CreateServiceRequest: {
+      requesterName: string
       title: string
       description: string
       category: components['schemas']['RequestCategory']
@@ -232,13 +235,10 @@ export interface components {
       detail?: string
       /** Format: uri-reference */
       instance?: string
-      /** @description รายละเอียดของ Validation error รายฟิลด์ (มีเฉพาะ 400) */
-      errors?: components['schemas']['FieldError'][]
-    }
-    FieldError: {
-      /** @description ชื่อฟิลด์หรือ path ที่ผิด เช่น `title` */
-      field: string
-      message: string
+      /** @description Validation error รายฟิลด์ (มีเฉพาะ 400) key คือชื่อฟิลด์ เช่น `errors.title[0]` */
+      errors?: {
+        [key: string]: string[]
+      }
     }
   }
   responses: {
@@ -254,12 +254,11 @@ export interface components {
          *       "title": "Bad Request",
          *       "status": 400,
          *       "detail": "ข้อมูลไม่ถูกต้อง",
-         *       "errors": [
-         *         {
-         *           "field": "title",
-         *           "message": "ต้องมี 5-150 ตัวอักษร"
-         *         }
-         *       ]
+         *       "errors": {
+         *         "title": [
+         *           "หัวข้อต้องมี 5-150 ตัวอักษร"
+         *         ]
+         *       }
          *     }
          */
         'application/problem+json': components['schemas']['ProblemDetails']
