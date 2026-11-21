@@ -1,12 +1,19 @@
-import express from 'express'
+import { createApp } from './app.js'
+import { checkDb, pool } from './db.js'
+import { env } from './env.js'
 
-const app = express()
-const port = Number(process.env.API_PORT ?? 4000)
+const app = createApp({ checkDb })
 
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok' })
+const server = app.listen(env.API_PORT, () => {
+  console.log(`NovaDesk API listening on http://localhost:${env.API_PORT}`)
 })
 
-app.listen(port, () => {
-  console.log(`NovaDesk API listening on http://localhost:${port}`)
-})
+function shutdown(signal: NodeJS.Signals) {
+  console.log(`${signal} received, shutting down`)
+  server.close(() => {
+    pool.end().finally(() => process.exit(0))
+  })
+}
+
+process.on('SIGINT', shutdown)
+process.on('SIGTERM', shutdown)
