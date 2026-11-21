@@ -227,8 +227,8 @@ components:
       required: true
       description: รหัสคำขอ
       schema:
-        type: integer
-        minimum: 1
+        type: string
+        format: uuid
     StatusFilter:
       name: status
       in: query
@@ -273,8 +273,8 @@ components:
       required: [id, name, email, role]
       properties:
         id:
-          type: integer
-          minimum: 1
+          type: string
+          format: uuid
         name:
           type: string
         email:
@@ -300,8 +300,8 @@ components:
         ]
       properties:
         id:
-          type: integer
-          minimum: 1
+          type: string
+          format: uuid
         title:
           type: string
           minLength: 5
@@ -322,12 +322,12 @@ components:
           maxLength: 100
           description: ชื่อผู้แจ้งตามที่กรอกในฟอร์ม
         requesterId:
-          type: integer
-          minimum: 1
+          type: string
+          format: uuid
           description: รหัสผู้ใช้ (จาก Mock Auth) ที่ส่งคำขอ อาจต่างจากผู้แจ้งถ้าแจ้งแทนผู้อื่น
         assigneeId:
-          type: [integer, 'null']
-          minimum: 1
+          type: [string, 'null']
+          format: uuid
           description: รหัสเจ้าหน้าที่ผู้รับผิดชอบ เป็น `null` จนกว่าจะมอบหมาย
         createdAt:
           type: string
@@ -364,8 +364,8 @@ components:
       additionalProperties: false
       properties:
         assigneeId:
-          type: integer
-          minimum: 1
+          type: string
+          format: uuid
           description: รหัสเจ้าหน้าที่บทบาท agent
         note:
           type: string
@@ -386,14 +386,14 @@ components:
       required: [id, requestId, actorId, fromStatus, toStatus, note, createdAt]
       properties:
         id:
-          type: integer
-          minimum: 1
+          type: string
+          format: uuid
         requestId:
-          type: integer
-          minimum: 1
+          type: string
+          format: uuid
         actorId:
-          type: integer
-          minimum: 1
+          type: string
+          format: uuid
           description: เจ้าหน้าที่ผู้ทำรายการ
         fromStatus:
           description: สถานะเดิม เป็น `null` สำหรับเหตุการณ์สร้างคำขอ

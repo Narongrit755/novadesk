@@ -10,6 +10,8 @@ type RequestPageProps = {
   params: Promise<{ id: string }>
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 const dateTime = new Intl.DateTimeFormat('th-TH', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -32,23 +34,22 @@ export default function RequestPage({ params }: RequestPageProps) {
 
 async function RequestDetail({ params }: RequestPageProps) {
   const { id } = await params
-  const requestId = /^[1-9]\d*$/.test(id) ? Number(id) : NaN
-  const request = mockRequests.find((r) => r.id === requestId)
+  const request = UUID.test(id) ? mockRequests.find((r) => r.id === id.toLowerCase()) : undefined
   if (!request) {
     notFound()
   }
 
-  // Timeline order from ADR-0001: oldest first by createdAt, then id.
+  // Timeline order from ADR-0001: oldest first by createdAt (id only breaks exact ties).
   const events = mockEvents
     .filter((e) => e.requestId === request.id)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)
-  const staffName = (staffId: number) => mockStaff.find((s) => s.id === staffId)?.name ?? `ผู้ใช้ #${staffId}`
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+  const staffName = (staffId: string) => mockStaff.find((s) => s.id === staffId)?.name ?? 'ผู้ใช้ที่ไม่รู้จัก'
 
   return (
     <>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-slate-500">คำขอ #{request.id}</p>
+          <p className="text-sm text-slate-500">คำขอ #{request.id.slice(0, 8)}</p>
           <h1 className="text-2xl font-semibold">{request.title}</h1>
         </div>
         <StatusBadge status={request.status} />

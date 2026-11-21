@@ -99,8 +99,8 @@ END $$ LANGUAGE plpgsql;
 
 - ต้องเปลี่ยนสถานะผ่านฟังก์ชันเดียวใน repository/service (เช่น `changeStatus`) ห้ามมีโค้ดส่วนอื่น `UPDATE service_requests SET status` ตรง ๆ
 - `request_events` เป็นแบบ **append-only** แอปห้าม update หรือ delete
-- ตาราง `request_events` มีคอลัมน์: `id` (identity), `request_id` FK, `actor_id` FK, `from_status` (nullable เผื่อต้องบันทึกเหตุการณ์สร้างคำขอ ซึ่งยังเป็น Open Question ข้อ 14), `to_status`, `note` (nullable ส่วนกรณีที่บังคับใส่ให้ตรวจที่ service ตาม Open Question ข้อ 3), `created_at` และมี index ที่ `(request_id, created_at)`
-- เรียง Timeline ด้วย `created_at` ตามด้วย `id` เพราะ `now()` ของ Postgres คืนเวลาเริ่ม transaction และอาจซ้ำกันได้
+- ตาราง `request_events` มีคอลัมน์: `id` (uuid, `defaultRandom`), `request_id` FK, `actor_id` FK, `from_status` (nullable เผื่อต้องบันทึกเหตุการณ์สร้างคำขอ ซึ่งยังเป็น Open Question ข้อ 14), `to_status`, `note` (nullable ส่วนกรณีที่บังคับใส่ให้ตรวจที่ service ตาม Open Question ข้อ 3), `created_at` และมี index ที่ `(request_id, created_at)`
+- `created_at` ของ `request_events` ใช้ default `clock_timestamp()` ไม่ใช่ `now()` เพราะ `now()` คืนเวลาเริ่ม transaction และอาจซ้ำกันได้ เรียง Timeline ด้วย `created_at` แล้วใช้ `id` เป็นตัวตัดสินสุดท้ายเพื่อให้ผลคงที่เท่านั้น (id เป็น uuid ซึ่งไม่ได้เรียงตามเวลา)
 - integration test ต้องมีเคสยิงเปลี่ยนสถานะพร้อมกัน (`Promise.all`) แล้วสำเร็จแค่ครั้งเดียว อีกครั้งได้ `409` และมี event เพิ่มแค่ 1 แถว
 
 ## Consequences

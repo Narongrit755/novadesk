@@ -149,14 +149,16 @@ export interface components {
     /** @enum {string} */
     StaffRole: 'requester' | 'agent'
     Staff: {
-      id: number
+      /** Format: uuid */
+      id: string
       name: string
       /** Format: email */
       email: string
       role: components['schemas']['StaffRole']
     }
     ServiceRequest: {
-      id: number
+      /** Format: uuid */
+      id: string
       title: string
       description: string
       category: components['schemas']['RequestCategory']
@@ -164,10 +166,16 @@ export interface components {
       status: components['schemas']['RequestStatus']
       /** @description ชื่อผู้แจ้งตามที่กรอกในฟอร์ม */
       requesterName: string
-      /** @description รหัสผู้ใช้ (จาก Mock Auth) ที่ส่งคำขอ อาจต่างจากผู้แจ้งถ้าแจ้งแทนผู้อื่น */
-      requesterId: number
-      /** @description รหัสเจ้าหน้าที่ผู้รับผิดชอบ เป็น `null` จนกว่าจะมอบหมาย */
-      assigneeId: number | null
+      /**
+       * Format: uuid
+       * @description รหัสผู้ใช้ (จาก Mock Auth) ที่ส่งคำขอ อาจต่างจากผู้แจ้งถ้าแจ้งแทนผู้อื่น
+       */
+      requesterId: string
+      /**
+       * Format: uuid
+       * @description รหัสเจ้าหน้าที่ผู้รับผิดชอบ เป็น `null` จนกว่าจะมอบหมาย
+       */
+      assigneeId: string | null
       /** Format: date-time */
       createdAt: string
       /** Format: date-time */
@@ -182,8 +190,11 @@ export interface components {
       priority: components['schemas']['RequestPriority']
     }
     AssignRequest: {
-      /** @description รหัสเจ้าหน้าที่บทบาท agent */
-      assigneeId: number
+      /**
+       * Format: uuid
+       * @description รหัสเจ้าหน้าที่บทบาท agent
+       */
+      assigneeId: string
       note?: string
     }
     ChangeStatusRequest: {
@@ -192,10 +203,15 @@ export interface components {
       note?: string
     }
     RequestEvent: {
-      id: number
-      requestId: number
-      /** @description เจ้าหน้าที่ผู้ทำรายการ */
-      actorId: number
+      /** Format: uuid */
+      id: string
+      /** Format: uuid */
+      requestId: string
+      /**
+       * Format: uuid
+       * @description เจ้าหน้าที่ผู้ทำรายการ
+       */
+      actorId: string
       /** @description สถานะเดิม เป็น `null` สำหรับเหตุการณ์สร้างคำขอ */
       fromStatus: components['schemas']['RequestStatus'] | null
       toStatus: components['schemas']['RequestStatus']
@@ -311,7 +327,7 @@ export interface components {
   }
   parameters: {
     /** @description รหัสคำขอ */
-    RequestId: number
+    RequestId: string
     /** @description กรองตามสถานะ */
     StatusFilter: components['schemas']['RequestStatus']
     /** @description หน้าที่ต้องการ เริ่มที่ 1 */

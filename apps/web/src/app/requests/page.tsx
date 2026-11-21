@@ -3,7 +3,14 @@ import { Suspense } from 'react'
 
 import { EmptyState } from '@/components/empty-state'
 import { StatusBadge } from '@/components/status-badge'
-import { isRequestStatus, priorityLabels, requestStatuses, statusLabels, type RequestStatus } from '@/lib/labels'
+import {
+  categoryLabels,
+  isRequestStatus,
+  priorityLabels,
+  requestStatuses,
+  statusLabels,
+  type RequestStatus,
+} from '@/lib/labels'
 import { mockRequests } from '@/lib/mock-data'
 
 type RequestsPageProps = {
@@ -85,7 +92,7 @@ async function FilteredRequestList({ searchParams }: RequestsPageProps) {
                 <div>
                   <p className="font-medium text-slate-900">{r.title}</p>
                   <p className="text-sm text-slate-500">
-                    #{r.id} · ความสำคัญ: {priorityLabels[r.priority]}
+                    {categoryLabels[r.category]} · ความสำคัญ: {priorityLabels[r.priority]}
                   </p>
                 </div>
                 <StatusBadge status={r.status} />
