@@ -284,7 +284,20 @@ components:
           $ref: '#/components/schemas/StaffRole'
     ServiceRequest:
       type: object
-      required: [id, title, description, category, priority, status, requesterId, assigneeId, createdAt, updatedAt]
+      required:
+        [
+          id,
+          title,
+          description,
+          category,
+          priority,
+          status,
+          requesterName,
+          requesterId,
+          assigneeId,
+          createdAt,
+          updatedAt,
+        ]
       properties:
         id:
           type: integer
@@ -303,10 +316,15 @@ components:
           $ref: '#/components/schemas/RequestPriority'
         status:
           $ref: '#/components/schemas/RequestStatus'
+        requesterName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: ชื่อผู้แจ้งตามที่กรอกในฟอร์ม
         requesterId:
           type: integer
           minimum: 1
-          description: รหัสเจ้าหน้าที่ผู้แจ้ง
+          description: รหัสผู้ใช้ (จาก Mock Auth) ที่ส่งคำขอ อาจต่างจากผู้แจ้งถ้าแจ้งแทนผู้อื่น
         assigneeId:
           type: [integer, 'null']
           minimum: 1
@@ -319,9 +337,13 @@ components:
           format: date-time
     CreateServiceRequest:
       type: object
-      required: [title, description, category]
+      required: [title, description, category, requesterName]
       additionalProperties: false
       properties:
+        requesterName:
+          type: string
+          minLength: 1
+          maxLength: 100
         title:
           type: string
           minLength: 5
@@ -457,19 +479,12 @@ components:
           type: string
           format: uri-reference
         errors:
-          type: array
-          description: รายละเอียดของ Validation error รายฟิลด์ (มีเฉพาะ 400)
-          items:
-            $ref: '#/components/schemas/FieldError'
-    FieldError:
-      type: object
-      required: [field, message]
-      properties:
-        field:
-          type: string
-          description: ชื่อฟิลด์หรือ path ที่ผิด เช่น `title`
-        message:
-          type: string
+          type: object
+          description: Validation error รายฟิลด์ (มีเฉพาะ 400) key คือชื่อฟิลด์ เช่น `errors.title[0]`
+          additionalProperties:
+            type: array
+            items:
+              type: string
   responses:
     BadRequest:
       description: ข้อมูลไม่ผ่านเงื่อนไข
@@ -483,8 +498,8 @@ components:
             status: 400
             detail: ข้อมูลไม่ถูกต้อง
             errors:
-              - field: title
-                message: ต้องมี 5-150 ตัวอักษร
+              title:
+                - หัวข้อต้องมี 5-150 ตัวอักษร
     Unauthorized:
       description: ไม่ได้ส่งตัวตน หรือ Header ของ Mock Auth ไม่ถูกต้อง
       content:
