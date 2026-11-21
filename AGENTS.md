@@ -10,6 +10,7 @@ Monorepo แบบ npm workspaces: `apps/web` (Next.js 16) และ `apps/api` 
 - API: `npm run dev:api` (http://localhost:4000)
 - Web: `npm run dev:web` (http://localhost:3000)
 - ตรวจก่อนส่งงาน: `npm run typecheck` และ `npm test` และ `npm run lint`
+- ตรวจ DESIGN.md: `npx -p @google/design.md@0.4.0 designmd lint DESIGN.md` (ใช้ bin ชื่อ `designmd` เพราะบน Windows ถ้าเรียก `npx @google/design.md` จะ exit 1 โดยไม่แสดงอะไร)
 - Windows: รันคำสั่งจาก path ที่ drive letter เป็นตัวใหญ่ (`C:\...`) ถ้าเป็น `c:\...` vitest จะ error ว่า "failed to find the current suite"
 
 ## Project structure
@@ -18,7 +19,7 @@ Monorepo แบบ npm workspaces: `apps/web` (Next.js 16) และ `apps/api` 
 - `docs/api/openapi.yaml` สัญญา API (Source of Truth) ยังไม่มีไฟล์นี้ (งาน T03) ระหว่างนี้ให้ยึด `docs/requirements/`
 - `docs/decisions/` ADR การตัดสินใจทางเทคนิค ห้ามขัดแย้งโดยไม่ถาม
 - `docs/tasks/` รายการงาน T01–T22 (ตรงกับ GitHub Issues)
-- `DESIGN.md` Design System ของหน้าจอ (งาน T04 ยังไม่มีไฟล์)
+- `DESIGN.md` Design System ของหน้าจอ (Token สี, Typography, Component และ Do's and Don'ts)
 - `apps/api/src/routes/` Router แยกตาม Resource
 - `apps/api/test/` Test ของ API (Vitest + supertest)
 
@@ -34,7 +35,7 @@ Monorepo แบบ npm workspaces: `apps/web` (Next.js 16) และ `apps/api` 
 
 ## Boundaries
 
-- ✅ Always: ทำตามสเปกใน `docs/api/openapi.yaml`, เขียน Test คู่กับโค้ด, รัน typecheck และ test ก่อนบอกว่าเสร็จ
+- ✅ Always: ทำตามสเปกใน `docs/api/openapi.yaml`, อ่าน `DESIGN.md` ก่อนสร้างหรือแก้หน้าจอ, เขียน Test คู่กับโค้ด, รัน typecheck และ test ก่อนบอกว่าเสร็จ
 - ⚠️ Ask first: ติดตั้ง Package ใหม่, เปลี่ยน Schema ฐานข้อมูล, แก้สเปก API, แก้ไฟล์ใน `.claude/`
 - 🚫 Never: อ่านหรือแก้ `.env`, แก้ Migration ที่สร้างแล้ว, Commit ความลับ, ใช้ `git push --force`
 
