@@ -10,13 +10,14 @@ Monorepo แบบ npm workspaces: `apps/web` (Next.js 16) และ `apps/api` 
 - API: `npm run dev:api` (http://localhost:4000)
 - Web: `npm run dev:web` (http://localhost:3000)
 - ตรวจก่อนส่งงาน: `npm run typecheck` และ `npm test` และ `npm run lint`
+- ตรวจสเปก API: `npx @redocly/cli@2 lint docs/api/openapi.yaml` (ยอมรับ warning `no-server-example.com` ได้)
 - ตรวจ DESIGN.md: `npx -p @google/design.md@0.4.0 designmd lint DESIGN.md` (ใช้ bin ชื่อ `designmd` เพราะบน Windows ถ้าเรียก `npx @google/design.md` จะ exit 1 โดยไม่แสดงอะไร)
 - Windows: รันคำสั่งจาก path ที่ drive letter เป็นตัวใหญ่ (`C:\...`) ถ้าเป็น `c:\...` vitest จะ error ว่า "failed to find the current suite"
 
 ## Project structure
 
 - `docs/requirements/` ความต้องการของฟีเจอร์ (อ่านก่อนเริ่มงานฟีเจอร์)
-- `docs/api/openapi.yaml` สัญญา API (Source of Truth) ยังไม่มีไฟล์นี้ (งาน T03) ระหว่างนี้ให้ยึด `docs/requirements/`
+- `docs/api/openapi.yaml` สัญญา API (Source of Truth) ถ้าโค้ดหรือ `docs/tasks/` ขัดกับสเปก ให้ยึดสเปก
 - `docs/decisions/` ADR การตัดสินใจทางเทคนิค ห้ามขัดแย้งโดยไม่ถาม
 - `docs/tasks/` รายการงาน T01–T22 (ตรงกับ GitHub Issues)
 - `DESIGN.md` Design System ของหน้าจอ (Token สี, Typography, Component และ Do's and Don'ts)
