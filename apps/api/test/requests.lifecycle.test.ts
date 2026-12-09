@@ -148,6 +148,8 @@ describe('409 when skipping a status (AC-09)', () => {
     ['new', 'in_progress'],
     ['assigned', 'resolved'],
     ['in_progress', 'closed'],
+    // Not in the State Machine table of the spec: closing straight from assigned (Open Question 19).
+    ['assigned', 'closed'],
   ]
 
   it.each(skips)('rejects %s -> %s and leaves the database unchanged', async (from, to) => {
