@@ -21,6 +21,17 @@ type RequestsPageProps = {
 const filterBase = 'rounded-full border px-3 py-1 text-sm font-medium'
 const filterIdle = `${filterBase} border-slate-200 bg-white text-slate-700 hover:bg-slate-50`
 const filterActive = `${filterBase} border-blue-700 bg-blue-700 text-white`
+// button-secondary (DESIGN.md): the page already has its one primary action (+ แจ้งคำขอ).
+const pagerLink =
+  'rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50'
+
+const PAGE_SIZE = 100
+
+// ?page must be a positive whole number. Anything else shows the first page instead of a 400 from the API.
+function parsePage(value: string | string[] | undefined) {
+  const page = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : 1
+  return page >= 1 ? page : 1
+}
 
 // The header does not depend on the URL, so it stays in the shell. Reading searchParams happens
 // inside <Suspense> (Next.js 16 with cacheComponents: see "Move URL data behind Suspense" in the docs).
@@ -45,12 +56,29 @@ export default function RequestsPage({ searchParams }: RequestsPageProps) {
 }
 
 async function FilteredRequestList({ searchParams }: RequestsPageProps) {
-  const { status } = await searchParams
+  const { status, page: pageParam } = await searchParams
   const activeStatus: RequestStatus | undefined = isRequestStatus(status) ? status : undefined
-  const query = new URLSearchParams({ pageSize: '100', ...(activeStatus ? { status: activeStatus } : {}) })
+  const page = parsePage(pageParam)
+  const query = new URLSearchParams({
+    page: String(page),
+    pageSize: String(PAGE_SIZE),
+    ...(activeStatus ? { status: activeStatus } : {}),
+  })
   const { data: requests, meta } = await apiFetch<components['schemas']['ServiceRequestList']>(
     `/api/v1/requests?${query}`,
   )
+
+  const lastPage = Math.max(1, Math.ceil(meta.total / meta.pageSize))
+  const firstShown = (meta.page - 1) * meta.pageSize + 1
+  const lastShown = firstShown + requests.length - 1
+  // Keeps the status filter. Page 1 has no ?page so the URL matches the filter links.
+  const pageHref = (target: number) => {
+    const params = new URLSearchParams({
+      ...(activeStatus ? { status: activeStatus } : {}),
+      ...(target > 1 ? { page: String(target) } : {}),
+    })
+    return params.size > 0 ? `/requests?${params}` : '/requests'
+  }
 
   const filters: { label: string; href: string; status?: RequestStatus }[] = [
     { label: 'ทั้งหมด', href: '/requests' },
@@ -75,9 +103,20 @@ async function FilteredRequestList({ searchParams }: RequestsPageProps) {
         })}
       </nav>
 
-      <p className="mt-4 text-sm text-slate-500">พบ {meta.total} รายการ</p>
+      <p className="mt-4 text-sm text-slate-500">
+        พบ {meta.total} รายการ
+        {lastPage > 1 && requests.length > 0 && ` · แสดงรายการที่ ${firstShown}–${lastShown}`}
+      </p>
 
-      {requests.length === 0 ? (
+      {requests.length === 0 && meta.total > 0 ? (
+        <div className="mt-4">
+          <EmptyState
+            title="ไม่มีรายการในหน้านี้"
+            description={`มีทั้งหมด ${lastPage} หน้า`}
+            action={{ href: pageHref(1), label: 'กลับหน้าแรก' }}
+          />
+        </div>
+      ) : requests.length === 0 ? (
         <div className="mt-4">
           <EmptyState
             title="ไม่มีคำขอในสถานะนี้"
@@ -104,6 +143,28 @@ async function FilteredRequestList({ searchParams }: RequestsPageProps) {
             </li>
           ))}
         </ul>
+      )}
+
+      {lastPage > 1 && page <= lastPage && (
+        <nav aria-label="แบ่งหน้า" className="mt-4 flex items-center justify-between gap-4">
+          {page > 1 ? (
+            <Link href={pageHref(page - 1)} className={pagerLink}>
+              ← ก่อนหน้า
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-sm text-slate-500">
+            หน้า {page} จาก {lastPage}
+          </span>
+          {page < lastPage ? (
+            <Link href={pageHref(page + 1)} className={pagerLink}>
+              ถัดไป →
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
       )}
     </>
   )
