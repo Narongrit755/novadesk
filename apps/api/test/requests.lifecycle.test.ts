@@ -208,6 +208,35 @@ describe('400 when assigning to staff that does not exist', () => {
   })
 })
 
+describe('403 when the role header does not match the staff role', () => {
+  // somchai is a requester in the staff table but claims to be an agent in the header.
+  const fakeAgent = { ...requester, 'x-user-role': 'agent' }
+  const cases = [
+    {
+      name: 'PATCH /requests/{id}/assign',
+      send: (id: string) =>
+        request(app).patch(`/api/v1/requests/${id}/assign`).set(fakeAgent).send({ assigneeId: ids.staffId }),
+    },
+    {
+      name: 'PATCH /requests/{id}/status',
+      send: (id: string) =>
+        request(app).patch(`/api/v1/requests/${id}/status`).set(fakeAgent).send({ status: 'closed' }),
+    },
+  ]
+
+  it.each(cases)('$name leaves the database unchanged', async ({ send }) => {
+    const id = await createRequest()
+    const rowBefore = await readRow(id)
+
+    const res = await send(id)
+
+    expectProblem(res, 403)
+    expect(res.body.detail).toBe('บทบาทไม่ตรงกับข้อมูลเจ้าหน้าที่')
+    expect(await readRow(id)).toEqual(rowBefore)
+    expect(await countEvents(id)).toBe(1)
+  })
+})
+
 describe('404 when the request does not exist', () => {
   const cases = [
     { name: 'GET /requests/{id}', send: (id: string) => request(app).get(`/api/v1/requests/${id}`).set(requester) },

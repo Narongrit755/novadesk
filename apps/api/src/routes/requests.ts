@@ -126,7 +126,7 @@ requestsRouter.get('/:id/events', async (req, res) => {
 requestsRouter.patch('/:id/assign', requireRole('agent'), async (req, res) => {
   const { id } = idParams.parse(req.params)
   const { assigneeId, note } = assignSchema.parse(req.body)
-  const actor = await getActor(req)
+  const actor = await getActor(req, 'agent')
 
   const [assignee] = await db.select().from(staff).where(eq(staff.id, assigneeId)).limit(1)
   if (!assignee || assignee.role !== 'agent') {
@@ -164,7 +164,7 @@ requestsRouter.patch('/:id/assign', requireRole('agent'), async (req, res) => {
 requestsRouter.patch('/:id/status', requireRole('agent'), async (req, res) => {
   const { id } = idParams.parse(req.params)
   const { status: to, note } = statusSchema.parse(req.body)
-  const actor = await getActor(req)
+  const actor = await getActor(req, 'agent')
 
   const updated = await db.transaction(async (tx) => {
     const [current] = await tx.select().from(serviceRequests).where(eq(serviceRequests.id, id)).limit(1)

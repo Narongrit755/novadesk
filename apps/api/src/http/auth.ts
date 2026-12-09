@@ -41,10 +41,13 @@ export function requireRole(role: Role): RequestHandler {
 }
 
 // The staff row of the caller, needed when writing (requester_id, actor_id).
-export async function getActor(req: Request) {
+// With `role`, the staff row must also have that role, so a requester cannot act as an agent by
+// changing the x-user-role header (actor_id in the timeline must be an agent).
+export async function getActor(req: Request, role?: Role) {
   const email = req.user?.email
   if (!email) throw new HttpError(401, 'Unauthorized', 'ไม่พบตัวตนผู้ใช้')
   const [actor] = await db.select().from(staff).where(eq(staff.email, email)).limit(1)
   if (!actor) throw new HttpError(401, 'Unauthorized', 'ไม่พบผู้ใช้นี้ในระบบ')
+  if (role && actor.role !== role) throw new HttpError(403, 'Forbidden', 'บทบาทไม่ตรงกับข้อมูลเจ้าหน้าที่')
   return actor
 }
