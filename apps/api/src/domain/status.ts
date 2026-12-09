@@ -4,7 +4,7 @@ export type RequestStatus = (typeof STATUSES)[number]
 // สถานะที่เปลี่ยนผ่าน PATCH /status ได้ (การเข้าสู่ assigned ต้องผ่าน PATCH /assign เท่านั้น)
 const transitions: Record<RequestStatus, readonly RequestStatus[]> = {
   new: ['closed'],
-  assigned: ['in_progress', 'closed'],
+  assigned: ['in_progress'],
   in_progress: ['resolved'],
   resolved: ['closed', 'in_progress'],
   closed: [],

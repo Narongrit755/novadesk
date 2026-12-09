@@ -5,7 +5,7 @@ import type { RequestStatus } from '@/lib/labels'
 // enforces the rules and answers 409 when a change is not allowed.
 const transitions: Record<RequestStatus, readonly RequestStatus[]> = {
   new: ['closed'],
-  assigned: ['in_progress', 'closed'],
+  assigned: ['in_progress'],
   in_progress: ['resolved'],
   resolved: ['closed', 'in_progress'],
   closed: [],

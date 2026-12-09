@@ -5,7 +5,7 @@ import { canAssign, canTransition, STATUSES, type RequestStatus } from '../src/d
 // Expected PATCH /status transitions (entering `assigned` only happens through PATCH /assign).
 const allowed: Record<RequestStatus, RequestStatus[]> = {
   new: ['closed'],
-  assigned: ['in_progress', 'closed'],
+  assigned: ['in_progress'],
   in_progress: ['resolved'],
   resolved: ['closed', 'in_progress'],
   closed: [],
