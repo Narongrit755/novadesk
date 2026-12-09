@@ -347,6 +347,11 @@ export interface components {
     RequestId: string
     /** @description กรองตามสถานะ */
     StatusFilter: components['schemas']['RequestStatus']
+    /**
+     * @description ค้นหาจากหัวข้อคำขอ แบบมีคำนี้อยู่ในหัวข้อและไม่สนตัวพิมพ์เล็กหรือใหญ่ ตัดช่องว่างหัวท้ายแล้วต้องมี 1-100 ตัวอักษร อักขระ % _ และ \ ถูกค้นตามตัวอักษร (AC-15 ถึง AC-18)
+     * @example เครื่องพิมพ์
+     */
+    SearchQuery: string
     /** @description หน้าที่ต้องการ เริ่มที่ 1 */
     Page: number
     /** @description จำนวนรายการต่อหน้า */
@@ -363,6 +368,11 @@ export interface operations {
       query?: {
         /** @description กรองตามสถานะ */
         status?: components['parameters']['StatusFilter']
+        /**
+         * @description ค้นหาจากหัวข้อคำขอ แบบมีคำนี้อยู่ในหัวข้อและไม่สนตัวพิมพ์เล็กหรือใหญ่ ตัดช่องว่างหัวท้ายแล้วต้องมี 1-100 ตัวอักษร อักขระ % _ และ \ ถูกค้นตามตัวอักษร (AC-15 ถึง AC-18)
+         * @example เครื่องพิมพ์
+         */
+        q?: components['parameters']['SearchQuery']
         /** @description หน้าที่ต้องการ เริ่มที่ 1 */
         page?: components['parameters']['Page']
         /** @description จำนวนรายการต่อหน้า */

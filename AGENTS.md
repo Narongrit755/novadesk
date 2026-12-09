@@ -12,6 +12,7 @@ Monorepo แบบ npm workspaces: `apps/web` (Next.js 16) และ `apps/api` 
 - ตรวจก่อนส่งงาน: `npm run typecheck` และ `npm test` และ `npm run lint`
 - ตรวจสเปก API: `npx @redocly/cli@2 lint docs/api/openapi.yaml` (ยอมรับ warning `no-server-example.com` ได้)
 - ตรวจ DESIGN.md: `npx -p @google/design.md@0.4.0 designmd lint DESIGN.md` (ใช้ bin ชื่อ `designmd` เพราะบน Windows ถ้าเรียก `npx @google/design.md` จะ exit 1 โดยไม่แสดงอะไร)
+- E2E: `npm run test:e2e -w @novadesk/web` ถ้าพอร์ต 3000 หรือ 4000 ถูกใช้อยู่ (เช่น Production-like หรือ dev server เก่า) ให้เปิด API และ Web ที่พอร์ตอื่นแล้วรันด้วย `E2E_BASE_URL=http://localhost:<พอร์ตเว็บ>` เพื่อไม่ให้ทดสอบกับโค้ดเก่า
 - Windows: รันคำสั่งจาก path ที่ drive letter เป็นตัวใหญ่ (`C:\...`) ถ้าเป็น `c:\...` vitest จะ error ว่า "failed to find the current suite"
 
 ## Project structure
@@ -31,6 +32,8 @@ Monorepo แบบ npm workspaces: `apps/web` (Next.js 16) และ `apps/api` 
 - Response รายการอยู่ในรูป `{ "data": [...], "meta": {...} }`
 - Error ทุกชนิดตอบเป็น RFC 9457 Problem Details (`application/problem+json`) ยกเว้น `/health*` ที่คงรูปแบบเดิม
 - ตรวจ Input ทุก Endpoint ด้วย Zod ก่อนเข้าถึงฐานข้อมูล
+- ค้นหาข้อความใช้ `ilike` ของ Drizzle (ส่งค่าเป็น parameter) และ escape `\ % _` ก่อนครอบด้วย `%` ห้ามต่อ SQL เองด้วย `sql.raw` หรือ template string (ดู `escapeLike` ใน `apps/api/src/routes/requests.ts`)
+- Migration ที่ต้องเปิด Extension ของ PostgreSQL ให้สร้างไฟล์เปล่าด้วย `npm run db:generate -w @novadesk/api -- --custom --name <ชื่อ>` แล้วให้คนเขียน SQL เอง (Hook กันไม่ให้ Agent แก้ `apps/api/drizzle/*.sql`)
 - ข้อความที่ผู้ใช้เห็นเป็นภาษาไทย ชื่อตัวแปร ฟิลด์ และ Commit Message เป็นภาษาอังกฤษ
 - Commit Message ใช้รูปแบบ Conventional Commits เช่น `feat(api): add staff endpoint`
 

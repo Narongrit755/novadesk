@@ -54,6 +54,14 @@
 | T21 | E2E เส้นทางหลักด้วย Playwright | test | T15–T18, T08–T13 | `agent-ready` | requester แจ้งคำขอ → agent มอบหมาย → เริ่มทำ → แก้ไขแล้ว → requester เห็นสถานะและ Timeline ครบ และมีเคส requester ไม่เห็นปุ่มของ agent | `npx playwright test` (ต้องเพิ่ม Playwright เป็น devDependency ในงานนี้) | M |
 | T22 | UAT: ทดสอบการยอมรับตาม AC-01 ถึง AC-14 กับ PO | test | T19–T21 | `human-led` — PO ต้องยืนยันเองว่าระบบตรงกับความต้องการ และ AC-14 (ภาษาบนหน้าจอ) ต้องตรวจด้วยสายตา | ทุก AC ผ่าน และบันทึกผลไว้ใน issue | `npm run typecheck && npm run lint && npm test` แล้วไล่ทดสอบ AC ด้วยมือ | S |
 
+## Capstone: ค้นหาคำขอจากหัวข้อ (AC-15 ถึง AC-19)
+
+| ID  | ชื่องาน | ประเภท | ขึ้นกับ | ผู้ทำ | เกณฑ์ยอมรับ | คำสั่งตรวจผล | ขนาด |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| T23 | สัญญาและ Migration ของการค้นหา: พารามิเตอร์ `q` ใน `listRequests` และ Index แบบ trigram บน `service_requests.title` | spec, db | T03, T05 | `human-led` — สเปก API เป็นสัญญาระหว่าง web กับ api และ SQL ที่เปิด Extension `pg_trgm` เปลี่ยนฐานข้อมูลทุกสภาพแวดล้อม จึงให้คนเขียนเอง (agent สร้างไฟล์เปล่าและ Index ผ่าน drizzle-kit) | Redocly lint ผ่าน, `q` มี minLength 1 maxLength 100 และ Migration รันบน DB dev, test และ Production-like ได้ | `npx @redocly/cli@2 lint docs/api/openapi.yaml && npm run db:migrate -w @novadesk/api` | S |
+| T24 | API: ค้นหาด้วย `q` ใน `GET /api/v1/requests` + Integration Test | api, test | T23 | `agent-ready` (คนตรวจว่าใช้ `ilike` ที่ส่งค่าเป็น parameter และ escape `% _ \`) | AC-15, AC-16 (ฝั่ง API), AC-17 และ AC-18 | `npm test -w @novadesk/api -- requests.search` | S |
+| T25 | Web: ช่องค้นหาในหน้ารายการ + E2E 1 Scenario | web, test | T24 | `agent-ready` (คนตรวจถ้อยคำภาษาไทยและความสอดคล้องกับ DESIGN.md) | AC-16 (ฝั่งหน้าเว็บ) และ AC-19 | `npm run test:e2e -w @novadesk/web -- request-search` | S |
+
 ## ลำดับการทำ (ทำพร้อมกันได้ภายในกลุ่มเดียวกัน)
 
 1. T01
@@ -65,6 +73,7 @@
 7. T13
 8. T19, T20, T21
 9. T22
+10. T23 → T24 → T25 (Capstone)
 
 ## เทียบกับรายการอ้างอิงของหลักสูตร
 

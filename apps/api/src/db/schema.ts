@@ -40,6 +40,9 @@ export const serviceRequests = pgTable(
     check('service_requests_title_length', sql`char_length(${t.title}) between 5 and 150`),
     check('service_requests_description_length', sql`char_length(${t.description}) between 10 and 5000`),
     check('service_requests_requester_name_length', sql`char_length(${t.requesterName}) between 1 and 100`),
+    // Title search (AC-15) uses ILIKE '%term%', which a btree index cannot serve. The trigram GIN index
+    // needs the pg_trgm extension, enabled by the hand-written migration 0001_enable_pg_trgm.sql.
+    index('service_requests_title_trgm_idx').using('gin', t.title.op('gin_trgm_ops')),
   ],
 )
 

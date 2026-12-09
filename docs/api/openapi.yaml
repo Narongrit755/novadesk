@@ -46,6 +46,7 @@ paths:
       description: เรียงจากใหม่ไปเก่า สิทธิ์การมองเห็นของ requester ขึ้นกับ Open Question ข้อ 1
       parameters:
         - $ref: '#/components/parameters/StatusFilter'
+        - $ref: '#/components/parameters/SearchQuery'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
       responses:
@@ -254,6 +255,19 @@ components:
       description: กรองตามสถานะ
       schema:
         $ref: '#/components/schemas/RequestStatus'
+    SearchQuery:
+      name: q
+      in: query
+      required: false
+      description: >-
+        ค้นหาจากหัวข้อคำขอ แบบมีคำนี้อยู่ในหัวข้อและไม่สนตัวพิมพ์เล็กหรือใหญ่
+        ตัดช่องว่างหัวท้ายแล้วต้องมี 1-100 ตัวอักษร
+        อักขระ % _ และ \ ถูกค้นตามตัวอักษร (AC-15 ถึง AC-18)
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+      example: เครื่องพิมพ์
     Page:
       name: page
       in: query
