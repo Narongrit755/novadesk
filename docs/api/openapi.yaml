@@ -87,6 +87,24 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  /api/v1/requests/summary:
+    get:
+      tags: [requests]
+      operationId: getRequestSummary
+      summary: จำนวนคำขอแยกตามสถานะ
+      responses:
+        '200':
+          description: จำนวนคำขอของทุกสถานะ (สถานะที่ไม่มีข้อมูลเป็น 0)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /api/v1/requests/{id}:
     parameters:
       - $ref: '#/components/parameters/RequestId'

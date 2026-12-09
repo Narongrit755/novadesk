@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from 'drizzle-orm'
+import { and, asc, count, desc, eq } from 'drizzle-orm'
 import { Router } from 'express'
 import * as z from 'zod'
 
@@ -87,6 +87,19 @@ requestsRouter.post('/', async (req, res) => {
   })
 
   res.status(201).location(`/api/v1/requests/${created.id}`).json(created)
+})
+
+// Must be registered before '/:id', otherwise 'summary' is parsed as a request id.
+// No parameters in the contract, so there is no input to validate.
+requestsRouter.get('/summary', async (_req, res) => {
+  const rows = await db
+    .select({ status: serviceRequests.status, total: count() })
+    .from(serviceRequests)
+    .groupBy(serviceRequests.status)
+  const totals = new Map(rows.map((row) => [row.status, row.total]))
+  // Every status appears in the response; statuses with no requests are 0.
+  const data = Object.fromEntries(STATUSES.map((status) => [status, totals.get(status) ?? 0]))
+  res.json({ data })
 })
 
 requestsRouter.get('/:id', async (req, res) => {
