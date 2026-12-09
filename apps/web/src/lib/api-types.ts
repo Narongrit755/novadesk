@@ -28,6 +28,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/v1/requests/summary': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** จำนวนคำขอแยกตามสถานะ */
+    get: operations['getRequestSummary']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/v1/requests/{id}': {
     parameters: {
       query?: never
@@ -395,6 +412,31 @@ export interface operations {
         }
       }
       400: components['responses']['BadRequest']
+      401: components['responses']['Unauthorized']
+    }
+  }
+  getRequestSummary: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description จำนวนคำขอของทุกสถานะ (สถานะที่ไม่มีข้อมูลเป็น 0) */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            data: {
+              [key: string]: number
+            }
+          }
+        }
+      }
       401: components['responses']['Unauthorized']
     }
   }
