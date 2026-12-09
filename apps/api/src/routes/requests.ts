@@ -1,4 +1,4 @@
-import { asc, count, desc, eq } from 'drizzle-orm'
+import { and, asc, count, desc, eq, ilike } from 'drizzle-orm'
 import { Router } from 'express'
 import * as z from 'zod'
 
@@ -35,9 +35,15 @@ const createSchema = z.strictObject({
 
 const listQuery = z.object({
   status: z.enum(STATUSES, { error: 'สถานะไม่ถูกต้อง' }).optional(),
+  q: text(1, 100, 'คำค้นต้องมี 1-100 ตัวอักษร').optional(),
   page: z.coerce.number({ error: 'page ไม่ถูกต้อง' }).int().min(1).default(1),
   pageSize: z.coerce.number({ error: 'pageSize ไม่ถูกต้อง' }).int().min(1).max(100).default(20),
 })
+
+// The term goes to PostgreSQL as a bound parameter (ilike), never as SQL text. Escaping \ % _ makes
+// LIKE treat them as plain characters, so q=% finds titles containing "%" instead of every title (AC-18).
+// Backslash is PostgreSQL's default LIKE escape character.
+const escapeLike = (term: string) => term.replace(/[\\%_]/g, (c) => `\\${c}`)
 
 const idParams = z.object({ id: z.uuid({ error: 'รหัสคำขอไม่ถูกต้อง' }) })
 
@@ -60,8 +66,12 @@ async function findRequest(id: string) {
 export const requestsRouter = Router()
 
 requestsRouter.get('/', async (req, res) => {
-  const { status, page, pageSize } = listQuery.parse(req.query)
-  const where = status ? eq(serviceRequests.status, status) : undefined
+  const { status, q, page, pageSize } = listQuery.parse(req.query)
+  // and() skips undefined conditions. The same where is used for the rows and the total (AC-15, AC-16).
+  const where = and(
+    status ? eq(serviceRequests.status, status) : undefined,
+    q ? ilike(serviceRequests.title, `%${escapeLike(q)}%`) : undefined,
+  )
   const [data, total] = await Promise.all([
     db
       .select()
