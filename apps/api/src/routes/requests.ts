@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq } from 'drizzle-orm'
+import { asc, count, desc, eq } from 'drizzle-orm'
 import { Router } from 'express'
 import * as z from 'zod'
 
@@ -7,6 +7,7 @@ import { requestCategory, requestEvents, requestPriority, serviceRequests, staff
 import { canAssign, canTransition, STATUSES } from '../domain/status.js'
 import { getActor, requireRole } from '../http/auth.js'
 import { HttpError } from '../http/problem.js'
+import { changeStatus, notFound } from '../services/change-status.js'
 
 // ---- Input schemas (docs/api/openapi.yaml). Strings are trimmed before length checks. ----
 
@@ -49,9 +50,6 @@ const statusSchema = z.strictObject({
   status: z.enum(STATUSES, { error: 'สถานะไม่ถูกต้อง' }),
   note: optionalNote,
 })
-
-const notFound = () => new HttpError(404, 'Not Found', 'ไม่พบคำขอนี้')
-const staleConflict = () => new HttpError(409, 'Conflict', 'สถานะของคำขอถูกเปลี่ยนไปแล้ว กรุณาโหลดข้อมูลใหม่')
 
 async function findRequest(id: string) {
   const [row] = await db.select().from(serviceRequests).where(eq(serviceRequests.id, id)).limit(1)
@@ -135,27 +133,16 @@ requestsRouter.patch('/:id/assign', requireRole('agent'), async (req, res) => {
     })
   }
 
-  const updated = await db.transaction(async (tx) => {
-    const [current] = await tx.select().from(serviceRequests).where(eq(serviceRequests.id, id)).limit(1)
-    if (!current) throw notFound()
-    if (!canAssign(current.status)) {
-      throw new HttpError(409, 'Conflict', `มอบหมายไม่ได้เมื่อคำขอมีสถานะ ${current.status}`)
-    }
-    // Guard against concurrent changes: only update if the status is still what we read.
-    const [row] = await tx
-      .update(serviceRequests)
-      .set({ assigneeId, status: 'assigned', updatedAt: new Date() })
-      .where(and(eq(serviceRequests.id, id), eq(serviceRequests.status, current.status)))
-      .returning()
-    if (!row) throw staleConflict()
-    await tx.insert(requestEvents).values({
-      requestId: id,
-      actorId: actor.id,
-      fromStatus: current.status,
-      toStatus: 'assigned',
-      note: note || null,
-    })
-    return row
+  const updated = await changeStatus({
+    requestId: id,
+    actorId: actor.id,
+    note,
+    decide: (current) => {
+      if (!canAssign(current.status)) {
+        throw new HttpError(409, 'Conflict', `มอบหมายไม่ได้เมื่อคำขอมีสถานะ ${current.status}`)
+      }
+      return { status: 'assigned', assigneeId }
+    },
   })
 
   res.json(updated)
@@ -166,26 +153,16 @@ requestsRouter.patch('/:id/status', requireRole('agent'), async (req, res) => {
   const { status: to, note } = statusSchema.parse(req.body)
   const actor = await getActor(req, 'agent')
 
-  const updated = await db.transaction(async (tx) => {
-    const [current] = await tx.select().from(serviceRequests).where(eq(serviceRequests.id, id)).limit(1)
-    if (!current) throw notFound()
-    if (!canTransition(current.status, to)) {
-      throw new HttpError(409, 'Conflict', `ไม่สามารถเปลี่ยนสถานะจาก ${current.status} เป็น ${to} ได้`)
-    }
-    const [row] = await tx
-      .update(serviceRequests)
-      .set({ status: to, updatedAt: new Date() })
-      .where(and(eq(serviceRequests.id, id), eq(serviceRequests.status, current.status)))
-      .returning()
-    if (!row) throw staleConflict()
-    await tx.insert(requestEvents).values({
-      requestId: id,
-      actorId: actor.id,
-      fromStatus: current.status,
-      toStatus: to,
-      note: note || null,
-    })
-    return row
+  const updated = await changeStatus({
+    requestId: id,
+    actorId: actor.id,
+    note,
+    decide: (current) => {
+      if (!canTransition(current.status, to)) {
+        throw new HttpError(409, 'Conflict', `ไม่สามารถเปลี่ยนสถานะจาก ${current.status} เป็น ${to} ได้`)
+      }
+      return { status: to }
+    },
   })
 
   res.json(updated)
