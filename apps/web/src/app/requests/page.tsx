@@ -32,8 +32,12 @@ const SEARCH_MAX = 100
 
 // ?q follows the API's SearchQuery (1-100 characters after trimming). Blank means "not searching", and the
 // page trims, drops NUL and cuts at 100 itself so a hand-edited URL shows results instead of a 400 from the API.
+// The cut counts UTF-16 units like the API's Zod max(100); a high surrogate left at the end (half an emoji)
+// is dropped so the API never receives a broken character.
 function parseSearch(value: string | string[] | undefined) {
-  const q = typeof value === 'string' ? value.replaceAll('\u0000', '').trim().slice(0, SEARCH_MAX).trim() : ''
+  if (typeof value !== 'string') return undefined
+  const cut = value.replaceAll('\u0000', '').trim().slice(0, SEARCH_MAX)
+  const q = cut.replace(/[\uD800-\uDBFF]$/, '').trim()
   return q || undefined
 }
 
