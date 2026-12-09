@@ -15,6 +15,9 @@
       "Bash(git commit *)",
       "Bash(git push *)",
       "Bash(npm install *)",
+      "Bash(npm install)",
+      "Bash(npm i *)",
+      "Bash(npm add *)",
       "Bash(podman compose down *)"
     ],
     "deny": [
@@ -27,5 +30,32 @@
       "Bash(git push --force *)"
     ],
     "defaultMode": "default"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/protect-files.mjs"]
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/typecheck-on-edit.mjs"],
+            "timeout": 120
+          }
+        ]
+      }
+    ]
   }
 }

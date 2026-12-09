@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: novadesk
+          POSTGRES_PASSWORD: novadesk_ci
+          POSTGRES_DB: novadesk_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U novadesk -d novadesk_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://novadesk:novadesk_ci@localhost:5432/novadesk_test
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Lint (ESLint + Prettier)
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: API contract lint
+        run: npx @redocly/cli@2 lint docs/api/openapi.yaml
+      - name: Unit + Integration tests with coverage gate
+        run: npm run test:coverage -w @novadesk/api
+      - name: Build
+        run: npm run build -w @novadesk/api && npm run build -w @novadesk/web
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: novadesk
+          POSTGRES_PASSWORD: novadesk_ci
+          POSTGRES_DB: novadesk_e2e
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U novadesk -d novadesk_e2e"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    # CI has no .env: drizzle-kit, the seed and `npm run start` of the API all read DATABASE_URL from here.
+    env:
+      DATABASE_URL: postgres://novadesk:novadesk_ci@localhost:5432/novadesk_e2e
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Migrate and seed (S1 assigns to a seeded agent)
+        run: npm run db:migrate -w @novadesk/api && npm run db:seed -w @novadesk/api
+      - name: Build
+        run: npm run build -w @novadesk/api && npm run build -w @novadesk/web
+      - name: Install Chromium
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+      # Visual tests are skipped: the committed baseline is a Windows screenshot (-win32.png).
+      - name: E2E (Playwright starts the API and web servers)
+        run: npm run test:e2e -w @novadesk/web -- --grep-invert @visual
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report/
+          retention-days: 14

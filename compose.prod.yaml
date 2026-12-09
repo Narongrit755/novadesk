@@ -1,0 +1,68 @@
+name: novadesk-prod
+
+services:
+  db:
+    image: docker.io/library/postgres:18
+    env_file: .env.prod
+    volumes:
+      - pgdata-prod:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    image: localhost/novadesk-api:${IMAGE_TAG:-latest}
+    command: ['node', 'apps/api/dist/db/migrate.js']
+    env_file: .env.prod
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    image: localhost/novadesk-api:${IMAGE_TAG:-latest}
+    container_name: novadesk-api
+    env_file: .env.prod
+    ports:
+      - '4000:4000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:4000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  web:
+    image: localhost/novadesk-web:${IMAGE_TAG:-latest}
+    container_name: novadesk-web
+    environment:
+      API_BASE_URL: http://api:4000
+    ports:
+      - '3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/requests').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pgdata-prod:

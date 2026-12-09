@@ -1,0 +1,6 @@
+{
+  "name": "novadesk-team",
+  "version": "0.1.0",
+  "description": "มาตรฐานการทำงานร่วมกับ Agent ของทีม NovaDesk: new-endpoint skill และ api-contract-reviewer",
+  "author": { "name": "NovaDesk Team" }
+}
