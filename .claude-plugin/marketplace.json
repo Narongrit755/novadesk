@@ -1,0 +1,11 @@
+{
+  "name": "novadesk-marketplace",
+  "owner": { "name": "NovaDesk Team" },
+  "plugins": [
+    {
+      "name": "novadesk-team",
+      "source": "./plugins/novadesk-team",
+      "description": "Skill และ Subagent มาตรฐานของทีม NovaDesk"
+    }
+  ]
+}
