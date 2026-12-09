@@ -49,10 +49,13 @@ const search = (query: Record<string, string | string[]>, headers = requester) =
 
 const titles = (res: request.Response) => res.body.data.map((r: { title: string }) => r.title)
 
+// title is required by ProblemDetails in the contract (found by api-contract-reviewer on #40).
+const problemTitles: Record<number, string> = { 400: 'Bad Request', 401: 'Unauthorized' }
+
 function expectProblem(res: request.Response, status: number) {
   expect(res.status).toBe(status)
   expect(res.headers['content-type']).toMatch(/application\/problem\+json/)
-  expect(res.body).toMatchObject({ type: 'about:blank', status })
+  expect(res.body).toMatchObject({ type: 'about:blank', title: problemTitles[status], status })
 }
 
 describe('GET /api/v1/requests?q= - 200 (AC-15)', () => {
