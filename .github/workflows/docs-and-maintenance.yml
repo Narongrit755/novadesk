@@ -1,0 +1,58 @@
+name: Docs and Maintenance
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/api/**']
+  schedule:
+    - cron: '17 1 * * 1' # ทุกวันจันทร์ 08:17 น. เวลาไทย (01:17 UTC)
+  workflow_dispatch:
+
+# ค่าเริ่มต้นของทุก Job คืออ่านโค้ดได้อย่างเดียว ให้สิทธิ์ issues: write เฉพาะ Job ที่เปิด Issue
+permissions:
+  contents: read
+
+jobs:
+  api-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Build API reference (HTML)
+        run: npx @redocly/cli@2 build-docs docs/api/openapi.yaml -o api-docs/index.html
+      - uses: actions/upload-artifact@v7
+        with:
+          name: api-docs
+          path: api-docs/
+
+  weekly-audit:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Collect audit and outdated report
+        run: |
+          {
+            echo "## npm audit (high ขึ้นไป)"
+            echo '```'
+            npm audit --audit-level=high || true
+            echo '```'
+            echo "## npm outdated"
+            echo '```'
+            npm outdated --workspaces || true
+            echo '```'
+          } > report.md
+      - name: Open maintenance issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "Weekly maintenance report $(date +%F)" --body-file report.md --label maintenance || gh issue create --title "Weekly maintenance report $(date +%F)" --body-file report.md
