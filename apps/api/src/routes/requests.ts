@@ -10,13 +10,18 @@ import { HttpError } from '../http/problem.js'
 
 // ---- Input schemas (docs/api/openapi.yaml). Strings are trimmed before length checks. ----
 
+// PostgreSQL text cannot store U+0000 (error 22021), so reject it here as 400 instead of failing at the insert.
+const noNul = (s: string) => !s.includes('\u0000')
+const nulMessage = 'ข้อความมีอักขระที่ระบบไม่รองรับ'
+
 const text = (min: number, max: number, message: string) =>
-  z.string({ error: message }).trim().min(min, message).max(max, message)
+  z.string({ error: message }).trim().min(min, message).max(max, message).refine(noNul, nulMessage)
 
 const optionalNote = z
   .string({ error: 'หมายเหตุต้องเป็นข้อความ' })
   .trim()
   .max(1000, 'หมายเหตุต้องไม่เกิน 1000 ตัวอักษร')
+  .refine(noNul, nulMessage)
   .optional()
 
 const createSchema = z.strictObject({

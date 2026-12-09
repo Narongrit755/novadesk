@@ -96,6 +96,38 @@ describe('400 Validation Failed (Zod)', () => {
   })
 })
 
+// PostgreSQL text cannot store U+0000 (error 22021). Without this check the insert fails and the API answers 500.
+describe('400 for text containing U+0000', () => {
+  const nul = 'ข้อความ\u0000ที่มี NUL'
+
+  it.each(['title', 'description', 'requesterName'])('rejects %s on create', async (field) => {
+    const res = await request(app)
+      .post('/api/v1/requests')
+      .set(requester)
+      .send({ ...validBody, [field]: nul })
+    expectProblem(res, 400)
+    expect(res.body.errors).toEqual({ [field]: ['ข้อความมีอักขระที่ระบบไม่รองรับ'] })
+  })
+
+  it('rejects the note on assign', async () => {
+    const res = await request(app)
+      .patch(`/api/v1/requests/${someId}/assign`)
+      .set(agent)
+      .send({ assigneeId: someId, note: nul })
+    expectProblem(res, 400)
+    expect(res.body.errors).toEqual({ note: ['ข้อความมีอักขระที่ระบบไม่รองรับ'] })
+  })
+
+  it('rejects the note on status change', async () => {
+    const res = await request(app)
+      .patch(`/api/v1/requests/${someId}/status`)
+      .set(agent)
+      .send({ status: 'closed', note: nul })
+    expectProblem(res, 400)
+    expect(res.body.errors).toEqual({ note: ['ข้อความมีอักขระที่ระบบไม่รองรับ'] })
+  })
+})
+
 describe('403 Forbidden (requireRole)', () => {
   it('does not let a requester assign (AC-07)', async () => {
     const res = await request(app)
