@@ -15,3 +15,5 @@ CLAUDE.local.md
 
 .DS_Store
 Thumbs.db
+# ค่าลับของ Production-like (Lab 14.1) คนสร้างเอง ห้าม Commit
+.env.prod
